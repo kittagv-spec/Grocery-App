@@ -10,6 +10,7 @@ import {
   Trash2,
   ShoppingCart,
   Package,
+  X,
 } from 'lucide-react';
 import {
   CycleType,
@@ -160,18 +161,37 @@ export function HomeInventoryView({
 
       {/* Search, Location, and Status Filters */}
       <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-        <div className="relative flex-1 max-w-md">
-          <Search
-            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#6B6054]"
-            aria-hidden="true"
-          />
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search pantry, fridge, freezer, or household..."
-            className="w-full rounded-lg border border-[#E5DDD0] bg-[#FFFDF9] pl-9 pr-3 py-2.5 text-base sm:text-sm text-[#241F1A] placeholder:text-[#6B6054]/70 focus:border-[#3F5B3C]"
-          />
+        <div className="flex-1 max-w-md space-y-1">
+          <div className="relative">
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#6B6054]"
+              aria-hidden="true"
+            />
+            <input
+              id="inventory-search-input"
+              type="search"
+              aria-label="Find inventory item by name"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Find item in pantry, fridge, freezer by name..."
+              className="w-full rounded-lg border border-[#D4C8B8] bg-[#FFFDF9] pl-9 pr-10 py-2.5 text-base sm:text-sm text-[#241F1A] placeholder:text-[#6B6054]/70 focus:border-[#3F5B3C]"
+            />
+            {search.trim().length > 0 && (
+              <button
+                type="button"
+                onClick={() => setSearch('')}
+                aria-label="Clear inventory search"
+                className="absolute right-2 top-1/2 -translate-y-1/2 flex h-7 w-7 items-center justify-center rounded-md text-[#6B6054] hover:bg-[#F3EDE2] hover:text-[#241F1A]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
+          </div>
+          {(search.trim().length > 0 || locationFilter !== 'All' || statusFilter !== 'all') && (
+            <p className="text-xs text-[#6B6054] tabular-nums">
+              Showing {filtered.length} of {inventoryItems.length} items
+            </p>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
