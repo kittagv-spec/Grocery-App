@@ -1,0 +1,104 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: Verdana, Arial, Helvetica, sans-serif;
+  --font-sans: Verdana, Arial, Helvetica, sans-serif;
+  --font-mono: Verdana, Arial, Helvetica, sans-serif;
+
+  --color-parchment: #FAF7F2;
+  --color-linen: #F3EDE2;
+  --color-paper: #FFFDF9;
+  --color-rule: #E5DDD0;
+  --color-rule-strong: #D4C8B8;
+  --color-ink: #241F1A;
+  --color-umber: #6B6054;
+  --color-olive: #3F5B3C;
+  --color-olive-hover: #32492F;
+  --color-ochre: #A96018;
+  --color-terracotta: #B84A39;
+}
+
+@layer base {
+  html,
+  body,
+  button,
+  input,
+  select,
+  textarea,
+  pre {
+    font-family: Verdana, Arial, Helvetica, sans-serif;
+  }
+
+  html {
+    background-color: var(--color-parchment);
+    color: var(--color-ink);
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: Arial, Verdana, Helvetica, sans-serif;
+    text-wrap: balance;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-olive);
+    outline-offset: 2px;
+  }
+}
+
+.font-display {
+  font-family: Arial, Verdana, Helvetica, sans-serif;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.ledger-header-surface {
+  background-color: #F6F0E5;
+}
+
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  @page {
+    margin: 14mm;
+  }
+
+  body {
+    background: #FFFFFF !important;
+    color: #111111 !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .print-surface {
+    border: none !important;
+    box-shadow: none !important;
+    background: #FFFFFF !important;
+    padding: 0 !important;
+  }
+}

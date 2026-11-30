@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Larder Ledger</string>
+    <string name="title_activity_main">Larder Ledger</string>
+    <string name="package_name">com.larderledger.app</string>
+    <string name="custom_url_scheme">com.larderledger.app</string>
+</resources>
