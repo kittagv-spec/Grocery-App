@@ -65,7 +65,7 @@ Copy `.env.example` or configure the following variables in your environment:
 
 ---
 
-## Building the Android APK (`larder-ledger.apk`)
+## Building the Android APK (`MyGroceryApp.apk`)
 
 Requires **Java 21** and the **Android SDK** (Platform 36 / Build Tools 36).
 
@@ -79,4 +79,4 @@ Requires **Java 21** and the **Android SDK** (Platform 36 / Build Tools 36).
    cd android
    ./gradlew assembleDebug
    ```
-   The generated debug APK is located at `android/app/build/outputs/apk/debug/app-debug.apk` (or copied to `larder-ledger.apk` in the project root).
+   The generated debug APK is located at `android/app/build/outputs/apk/debug/app-debug.apk` (and copied to `MyGroceryApp.apk` in the project root).
