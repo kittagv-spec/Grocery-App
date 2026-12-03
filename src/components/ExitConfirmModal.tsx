@@ -37,7 +37,7 @@ export function ExitConfirmModal({
           <button
             type="button"
             onClick={onStay}
-            aria-label="Stay in Larder Ledger"
+            aria-label="Stay in Grocery App"
             className="rounded-md p-1.5 text-[#6B6054] hover:bg-[#E5DDD0]/60 hover:text-[#241F1A]"
           >
             <X className="h-4 w-4" />
@@ -46,7 +46,7 @@ export function ExitConfirmModal({
 
         <div className="p-5 space-y-4">
           <p className="text-sm text-[#241F1A] leading-relaxed">
-            Are you sure you want to exit <span className="font-bold">Larder Ledger</span>?
+            Are you sure you want to exit <span className="font-bold">Grocery App</span>?
           </p>
           <p className="text-xs text-[#6B6054] leading-relaxed">
             All groceries, home inventory, verification history, and your permanent item cache are

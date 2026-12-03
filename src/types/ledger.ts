@@ -118,6 +118,8 @@ export interface AppSettings {
 
 export interface LedgerSnapshot {
   version: number;
+  /** Version of the bundled starter list this snapshot was saved with. */
+  seedVersion?: number;
   exportedAt: string;
   groceryItems: GroceryItem[];
   inventoryItems: InventoryItem[];

@@ -70,7 +70,7 @@ export function buildPurchaseText(
 
   if (options.scope === 'inventory') {
     const lines: string[] = [
-      'LARDER LEDGER — HOME INVENTORY LIST',
+      'GROCERY APP — HOME INVENTORY LIST',
       `Generated: ${dateLabel}`,
       '==========================================',
       '',
@@ -108,7 +108,7 @@ export function buildPurchaseText(
     options.scope === 'remaining' ? 'PURCHASE LIST (TO BUY)' : 'FULL GROCERY CHECKLIST';
 
   const lines: string[] = [
-    `LARDER LEDGER — ${titleScope}`,
+    `GROCERY APP — ${titleScope}`,
     `Cycle: ${titleCycle}`,
     `Date: ${dateLabel}`,
     '==========================================',
@@ -288,7 +288,7 @@ export function buildHistoryLogText(log: VerificationLog): string {
     timeStyle: 'short',
   });
   const lines = [
-    `LARDER LEDGER — VERIFICATION RECEIPT`,
+    `GROCERY APP — VERIFICATION RECEIPT`,
     `Cycle: ${log.cycle === 'weekly' ? 'Weekly' : 'Monthly'} (${log.periodLabel})`,
     `Completed: ${dateStr}`,
     `Verified: ${log.verifiedCount} / ${log.totalItems} items`,
@@ -388,7 +388,7 @@ export async function shareFileToAndroidOrDownload(
       if (canShareFiles) {
         await navigator.share({
           title,
-          text: 'Saved from Larder Ledger (save into Documents/Grocery)',
+          text: 'Saved from Grocery App (save into Documents/Grocery)',
           files: [file],
         });
         return 'shared';

@@ -4,6 +4,9 @@ import {
   SEED_GROCERY_ITEMS,
   SEED_INVENTORY_ITEMS,
   SEED_VERIFICATION_LOGS,
+  SEED_VERSION,
+  SeedUpdateSummary,
+  applySeedUpdate,
   buildSeedItemMemory,
 } from '../data/seedData';
 import {
@@ -49,17 +52,22 @@ interface StoredPayload {
   settings: AppSettings;
 }
 
+interface InitialPayload extends StoredPayload {
+  /** Set when an older saved ledger was moved onto the current starter list. */
+  seedUpdate: SeedUpdateSummary | null;
+}
+
 function makeId(prefix: string): string {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
-function readInitialPayload(): StoredPayload {
+function readInitialPayload(): InitialPayload {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
-      const parsed = JSON.parse(raw) as Partial<StoredPayload>;
+      const parsed = JSON.parse(raw) as Partial<StoredPayload> & { seedVersion?: number };
       if (Array.isArray(parsed.groceryItems) && Array.isArray(parsed.inventoryItems)) {
-        return {
+        const stored: StoredPayload = {
           groceryItems: parsed.groceryItems,
           inventoryItems: parsed.inventoryItems,
           verificationLogs: Array.isArray(parsed.verificationLogs) ? parsed.verificationLogs : [],
@@ -71,6 +79,14 @@ function readInitialPayload(): StoredPayload {
             ...(parsed.settings ?? {}),
           },
         };
+        if (parsed.seedVersion === SEED_VERSION) {
+          return { ...stored, seedUpdate: null };
+        }
+        const { groceryItems, inventoryItems, summary } = applySeedUpdate(
+          stored.groceryItems,
+          stored.inventoryItems
+        );
+        return { ...stored, groceryItems, inventoryItems, seedUpdate: summary };
       }
     }
   } catch {
@@ -82,6 +98,7 @@ function readInitialPayload(): StoredPayload {
     verificationLogs: SEED_VERIFICATION_LOGS,
     itemMemory: buildSeedItemMemory(),
     settings: INITIAL_SETTINGS,
+    seedUpdate: null,
   };
 }
 
@@ -93,7 +110,7 @@ function defaultLocationForCategory(category: GroceryCategory): StorageLocation 
 }
 
 export function useLedgerStore() {
-  const initial = useRef<StoredPayload | null>(null);
+  const initial = useRef<InitialPayload | null>(null);
   if (!initial.current) {
     initial.current = readInitialPayload();
   }
@@ -128,6 +145,22 @@ export function useLedgerStore() {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
+  // Say once that an existing saved ledger picked up the new starter list.
+  useEffect(() => {
+    const payload = initial.current;
+    const summary = payload?.seedUpdate;
+    if (!payload || !summary) return;
+    payload.seedUpdate = null;
+    const added = summary.addedGrocery + summary.addedInventory;
+    const removed = summary.removedGrocery + summary.removedInventory;
+    if (added === 0 && removed === 0) return;
+    pushToast(
+      'Starter list updated',
+      `Replaced ${removed} old sample entries with ${added} South Indian items. Your own items were kept.`,
+      'olive'
+    );
+  }, [pushToast]);
+
   // Request persistent storage & check for saved Documents/Grocery folder handle on mount
   useEffect(() => {
     let active = true;
@@ -139,8 +172,12 @@ export function useLedgerStore() {
       if (!localStorage.getItem(STORAGE_KEY)) {
         const recovered = await loadSnapshotFromIndexedDb();
         if (recovered && active) {
-          setGroceryItems(recovered.groceryItems);
-          setInventoryItems(recovered.inventoryItems);
+          const migrated =
+            recovered.seedVersion === SEED_VERSION
+              ? { groceryItems: recovered.groceryItems, inventoryItems: recovered.inventoryItems }
+              : applySeedUpdate(recovered.groceryItems, recovered.inventoryItems);
+          setGroceryItems(migrated.groceryItems);
+          setInventoryItems(migrated.inventoryItems);
           setVerificationLogs(recovered.verificationLogs);
           setItemMemory(recovered.itemMemory);
           setSettings({ ...INITIAL_SETTINGS, ...recovered.settings });
@@ -162,6 +199,7 @@ export function useLedgerStore() {
   useEffect(() => {
     const snapshot: LedgerSnapshot = {
       version: 1,
+      seedVersion: SEED_VERSION,
       exportedAt: new Date().toISOString(),
       groceryItems,
       inventoryItems,

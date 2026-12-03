@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'com.larderledger.app',
-  appName: 'Larder Ledger',
+  appName: 'Grocery App',
   webDir: 'dist',
   server: {
     androidScheme: 'https',

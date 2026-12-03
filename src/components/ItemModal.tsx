@@ -279,7 +279,7 @@ export function ItemModal({
               autoFocus
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="e.g., Brown Rice, Whole Milk, Dish Soap"
+              placeholder="e.g., Sona Masuri Rice, Toor Dal, Coconut Oil"
               className="w-full rounded-lg border border-[#D4C8B8] bg-[#FAF7F2] px-3 py-2 text-sm text-[#241F1A] focus:border-[#3F5B3C] focus:bg-[#FFFDF9]"
             />
             {aiHint && (

@@ -176,7 +176,7 @@ export default function App() {
               className="inline-flex items-center gap-2 rounded-lg bg-[#3F5B3C] px-5 py-2.5 text-xs font-bold text-[#FFFDF9] hover:bg-[#32492F] transition-colors"
             >
               <RotateCcw className="h-4 w-4" aria-hidden="true" />
-              <span>Reopen Larder Ledger</span>
+              <span>Reopen Grocery App</span>
             </button>
           </div>
         </div>
@@ -239,7 +239,7 @@ export default function App() {
             </button>
 
             <div className="flex items-center gap-2 text-sm min-w-0 whitespace-nowrap">
-              <span className="font-bold text-[#6B6054] hidden sm:inline">Larder Ledger</span>
+              <span className="font-bold text-[#6B6054] hidden sm:inline">Grocery App</span>
               <span className="text-[#D4C8B8] hidden sm:inline" aria-hidden="true">
                 /
               </span>

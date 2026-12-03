@@ -156,7 +156,7 @@ export function ExportHubView({
       filename,
       mime,
       format,
-      'Larder Ledger Purchase List'
+      'Grocery App Purchase List'
     );
 
     if (result === 'shared') {

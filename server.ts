@@ -2,12 +2,12 @@ import 'dotenv/config';
 import express, { Request, Response } from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
+import { GoogleGenAI, ThinkingLevel, Type, type GenerateContentParameters } from '@google/genai';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const PORT = Number(process.env.PORT || 3000);
+const PORT = Number(process.env.PORT || 3323);
 const MODEL_NAME = 'gemini-4-hydrogen';
 
 const VALID_CATEGORIES = [
@@ -26,8 +26,8 @@ function getAiClient(): GoogleGenAI {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
     throw Object.assign(
-      new Error('Gemini API key is not configured on the server. Please set GEMINI_API_KEY in Settings > Secrets.'),
-      { status: 503 }
+      new Error('Gemini API key is not configured on the server. Add GEMINI_API_KEY to the server environment.'),
+      { status: 503, code: 'AI_KEY_MISSING' }
     );
   }
   return new GoogleGenAI({
@@ -40,20 +40,126 @@ function getAiClient(): GoogleGenAI {
   });
 }
 
+const AI_RETRY_ATTEMPTS = 3;
+const AI_RETRY_BASE_DELAY_MS = 1500;
+// A quota window longer than this is not a short spike: retrying cannot outlast it.
+const AI_RETRY_MAX_DELAY_MS = 60_000;
+
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+function errorText(err: unknown): string {
+  if (typeof err === 'string') return err;
+  if (err instanceof Error && typeof err.message === 'string') return err.message;
+  return '';
+}
+
+function upstreamStatus(err: unknown): number | undefined {
+  if (typeof err !== 'object' || err === null || !('status' in err)) return undefined;
+  const status = Number((err as { status?: unknown }).status);
+  return Number.isFinite(status) ? status : undefined;
+}
+
+// Gemini's 429 carries a reset hint, e.g. `"retryDelay": "20h48m58.9s"` or `Please retry in 20h48m59.1s`.
+const RETRY_HINT =
+  /(?:retryDelay"?\s*[:=]\s*"?|retry in\s+)((?:\d+\s*h)?\s*(?:\d+\s*m)?\s*(?:\d+(?:\.\d+)?\s*s))/i;
+
+function parseRetryDelayMs(err: unknown): number | undefined {
+  const raw = RETRY_HINT.exec(errorText(err))?.[1]?.trim();
+  if (!raw) return undefined;
+  const hours = Number(/(\d+)\s*h/i.exec(raw)?.[1] ?? 0);
+  const minutes = Number(/(\d+)\s*m/i.exec(raw)?.[1] ?? 0);
+  const seconds = Number(/(\d+(?:\.\d+)?)\s*s/i.exec(raw)?.[1] ?? 0);
+  const totalMs = (hours * 3600 + minutes * 60 + seconds) * 1000;
+  return totalMs > 0 ? totalMs : undefined;
+}
+
+function formatDelay(ms: number): string {
+  const totalMinutes = Math.max(1, Math.round(ms / 60_000));
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  if (hours === 0) return `${minutes} min`;
+  return minutes === 0 ? `${hours}h` : `${hours}h ${minutes}m`;
+}
+
+// A 429 whose reset is hours away is an exhausted daily quota, not a brief spike: short retries
+// and a few seconds of backoff cannot succeed, so skip them and surface it straight away.
+function isDailyQuotaExhaustion(err: unknown): boolean {
+  if (upstreamStatus(err) !== 429) return false;
+  const text = errorText(err);
+  if (/per[\s_-]?day|daily/i.test(text)) return true;
+  const delay = parseRetryDelayMs(err);
+  return delay !== undefined && delay > AI_RETRY_MAX_DELAY_MS;
+}
+
+function isTransientUpstreamError(err: unknown): boolean {
+  const status = upstreamStatus(err);
+  return status === 429 || status === 500 || status === 502 || status === 503 || status === 504;
+}
+
+function isConfigError(err: unknown): boolean {
+  return (
+    typeof err === 'object' && err !== null && (err as { code?: string }).code === 'AI_KEY_MISSING'
+  );
+}
+
+// Gemini's own errors arrive as long JSON blobs. Show one short sentence in the UI instead.
+function describeAiError(err: unknown, status: number): string {
+  const text = errorText(err).trim();
+  if (isConfigError(err)) return text;
+
+  // Errors raised by this server (bad input, unparseable model output) already read well.
+  if (upstreamStatus(err) === undefined) {
+    return text || 'Unexpected error while contacting Gemini.';
+  }
+
+  if (status === 429) {
+    if (isDailyQuotaExhaustion(err)) {
+      const delay = parseRetryDelayMs(err);
+      const reset = delay ? ` It resets in about ${formatDelay(delay)}.` : '';
+      return `Gemini's free daily quota for this API key is used up.${reset}`;
+    }
+    return 'Gemini is rate-limiting requests right now. Please try again in a moment.';
+  }
+  if (status >= 500) {
+    return 'Gemini is temporarily overloaded. Please try again in a moment.';
+  }
+  if (status === 401 || status === 403) {
+    return 'Gemini rejected the API key. Check GEMINI_API_KEY on the server.';
+  }
+  if (status === 400) {
+    return 'Gemini could not process that request. Please adjust the input and try again.';
+  }
+  return 'Something went wrong while contacting Gemini. Please try again.';
+}
+
 function handleApiError(res: Response, err: unknown) {
   console.error('[AI API Error]', err);
-  const statusCandidate =
-    typeof err === 'object' && err !== null && 'status' in err
-      ? Number((err as { status?: number }).status)
-      : 500;
-  const status = Number.isFinite(statusCandidate) && statusCandidate >= 400 && statusCandidate < 600
-    ? statusCandidate
-    : 500;
-  const message =
-    err instanceof Error && err.message
-      ? err.message
-      : 'Unexpected error while contacting Gemini.';
-  res.status(status).json({ error: message });
+  const upstream = upstreamStatus(err);
+  const status = upstream !== undefined && upstream >= 400 && upstream < 600 ? upstream : 500;
+  res.status(status).json({ error: describeAiError(err, status) });
+}
+
+// Gemini occasionally answers 503 ("high demand") or a short 429 window for a few seconds.
+// Retry a small, bounded number of times so a brief spike does not surface as a UI error.
+async function generateWithRetry(ai: GoogleGenAI, params: GenerateContentParameters) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await ai.models.generateContent(params);
+    } catch (err) {
+      if (isDailyQuotaExhaustion(err)) {
+        console.warn('[AI API] Gemini reported an exhausted daily quota; skipping retries.');
+        throw err;
+      }
+      if (attempt >= AI_RETRY_ATTEMPTS || !isTransientUpstreamError(err)) {
+        throw err;
+      }
+      const delay = AI_RETRY_BASE_DELAY_MS * 2 ** (attempt - 1) + Math.floor(Math.random() * 250);
+      console.warn(
+        `[AI API] Gemini answered ${upstreamStatus(err)} on attempt ${attempt}/${AI_RETRY_ATTEMPTS}; retrying in ${delay}ms`
+      );
+      await sleep(delay);
+    }
+  }
 }
 
 function parseJsonResponse<T>(rawText: string | undefined, fallbackError: string): T {
@@ -88,7 +194,7 @@ async function startServer() {
       }
 
       const ai = getAiClient();
-      const response = await ai.models.generateContent({
+      const response = await generateWithRetry(ai, {
         model: MODEL_NAME,
         contents: `Categorize this grocery/household item accurately: "${name}"`,
         config: {
@@ -142,7 +248,7 @@ async function startServer() {
       }
 
       const ai = getAiClient();
-      const response = await ai.models.generateContent({
+      const response = await generateWithRetry(ai, {
         model: MODEL_NAME,
         contents: `Review and assign the best aisle category, storage location, and restock cycle for each item:\n${JSON.stringify(cleanList)}`,
         config: {
@@ -191,7 +297,7 @@ async function startServer() {
       }
 
       const ai = getAiClient();
-      const response = await ai.models.generateContent({
+      const response = await generateWithRetry(ai, {
         model: MODEL_NAME,
         contents: `Default cycle if unspecified: "${defaultCycle}".\nParse this natural-language grocery note into structured items:\n${text}`,
         config: {
@@ -250,7 +356,7 @@ async function startServer() {
           ? 'Read this grocery store receipt carefully and extract all purchased food/household items with quantities, sensible units, categories, and storage locations. Ignore taxes, totals, store addresses, and loyalty points.'
           : 'Inspect this photo of a fridge, pantry, or kitchen shelf and identify all visible grocery/household items, estimating current visible quantity, sensible unit, category, storage location, and whether stock looks low.';
 
-      const response = await ai.models.generateContent({
+      const response = await generateWithRetry(ai, {
         model: MODEL_NAME,
         contents: {
           parts: [
@@ -313,7 +419,7 @@ async function startServer() {
       }
 
       const ai = getAiClient();
-      const response = await ai.models.generateContent({
+      const response = await generateWithRetry(ai, {
         model: MODEL_NAME,
         contents: `Available Home Inventory:\n${JSON.stringify(inventory)}\n${
           preference ? `User meal preference: ${preference}` : 'Suggest quick, everyday home meals.'
@@ -376,7 +482,7 @@ async function startServer() {
       const historyLogs = Array.isArray(req.body?.historyLogs) ? req.body.historyLogs : [];
 
       const ai = getAiClient();
-      const response = await ai.models.generateContent({
+      const response = await generateWithRetry(ai, {
         model: MODEL_NAME,
         contents: JSON.stringify({
           inventory,
@@ -432,7 +538,7 @@ async function startServer() {
       }
 
       const ai = getAiClient();
-      const response = await ai.models.generateContent({
+      const response = await generateWithRetry(ai, {
         model: MODEL_NAME,
         contents: `Current Home Inventory:\n${JSON.stringify(inventory)}\n\nRecipe / Ingredients to cook:\n${recipeText}`,
         config: {
@@ -492,11 +598,11 @@ async function startServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Larder Ledger server listening on http://0.0.0.0:${PORT}`);
+    console.log(`Grocery App server listening on http://0.0.0.0:${PORT}`);
   });
 }
 
 startServer().catch((err) => {
-  console.error('Failed to start Larder Ledger server:', err);
+  console.error('Failed to start Grocery App server:', err);
   process.exit(1);
 });

@@ -1,5 +1,5 @@
 {
-  "name": "Larder Ledger",
+  "name": "Grocery App",
   "description": "A simple weekly and monthly grocery verification checklist and home pantry inventory ledger with auto-sync, exit confirmation, and exports to .txt, .xlsx, Android storage, and Google Keep.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]

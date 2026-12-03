@@ -12,6 +12,7 @@ import {
   AlertTriangle,
   CheckCircle2,
   Tags,
+  Upload,
 } from 'lucide-react';
 import {
   CycleType,
@@ -94,7 +95,8 @@ export function AiAssistantView({
   const [scannedItems, setScannedItems] = useState<
     Array<ScannedPhotoItem & { selected: boolean }>
   >([]);
-  const photoInputRef = useRef<HTMLInputElement | null>(null);
+  const cameraInputRef = useRef<HTMLInputElement | null>(null);
+  const galleryInputRef = useRef<HTMLInputElement | null>(null);
 
   // 3. Batch Auto-Categorize state
   const [catTarget, setCatTarget] = useState<'grocery' | 'inventory'>('grocery');
@@ -532,7 +534,7 @@ export function AiAssistantView({
               <button
                 type="button"
                 disabled={scanningPhoto}
-                onClick={() => photoInputRef.current?.click()}
+                onClick={() => cameraInputRef.current?.click()}
                 className="inline-flex items-center gap-2 rounded-lg bg-[#3F5B3C] px-4 py-2.5 text-xs font-bold text-[#FFFDF9] hover:bg-[#32492F] disabled:opacity-45"
               >
                 {scanningPhoto ? (
@@ -544,22 +546,42 @@ export function AiAssistantView({
                   {scanningPhoto
                     ? 'Scanning Photo...'
                     : scanMode === 'receipt'
-                    ? 'Capture or Upload Receipt Photo'
-                    : 'Capture or Upload Pantry / Fridge Photo'}
+                    ? 'Take Receipt Photo'
+                    : 'Take Pantry Photo'}
                 </span>
+              </button>
+
+              <button
+                type="button"
+                disabled={scanningPhoto}
+                onClick={() => galleryInputRef.current?.click()}
+                className="inline-flex items-center gap-2 rounded-lg border border-[#D4C8B8] bg-[#FFFDF9] px-4 py-2.5 text-xs font-bold text-[#241F1A] hover:border-[#3F5B3C] hover:text-[#3F5B3C] disabled:opacity-45"
+              >
+                <Upload className="h-4 w-4" aria-hidden="true" />
+                <span>Choose from Gallery</span>
               </button>
             </div>
 
+            {/* Two separate inputs: the capture input opens the camera directly, while a plain
+                image input opens the photo picker so existing gallery photos are reachable. */}
             <input
-              ref={photoInputRef}
+              ref={cameraInputRef}
               type="file"
               accept="image/*"
               capture="environment"
               onChange={handlePhotoSelected}
               className="hidden"
             />
+            <input
+              ref={galleryInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handlePhotoSelected}
+              className="hidden"
+            />
             <p className="text-[11px] text-[#6B6054]">
-              Supports JPG, PNG, and WebP photos directly from your mobile camera or gallery.
+              Take a new photo, or pick a receipt or shelf photo already saved on this phone. JPG,
+              PNG, and WebP are supported.
             </p>
           </div>
 

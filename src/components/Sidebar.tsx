@@ -94,7 +94,7 @@ export function Sidebar({
             />
           </svg>
           <span className="font-display text-lg font-bold tracking-tight text-[#241F1A]">
-            Larder Ledger
+            Grocery App
           </span>
         </button>
 

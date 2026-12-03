@@ -1,6 +1,6 @@
-# Larder Ledger
+# Grocery App
 
-**Larder Ledger** is a simple, mobile-friendly grocery verification checklist and home inventory ledger designed for weekly and monthly kitchen audits. It pairs clean Verdana/Arial typography and a warm parchment-and-olive layout with automatic inventory restocking, permanent item memory caching, AI kitchen helpers, and portable purchase-list exports.
+**Grocery App** is a simple, mobile-friendly grocery verification checklist and home inventory ledger designed for weekly and monthly kitchen audits. It pairs clean Verdana/Arial typography and a warm parchment-and-olive layout with automatic inventory restocking, permanent item memory caching, AI kitchen helpers, and portable purchase-list exports.
 
 ---
 
@@ -49,7 +49,7 @@ Copy `.env.example` or configure the following variables in your environment:
    ```bash
    npm install
    ```
-2. Start the full-stack development server (Express API + Vite middleware on port `3000`):
+2. Start the full-stack development server (Express API + Vite middleware on port `3323`):
    ```bash
    npm run dev
    ```
@@ -67,16 +67,17 @@ Copy `.env.example` or configure the following variables in your environment:
 
 ## Building the Android APK (`MyGroceryApp.apk`)
 
-Requires **Java 21** and the **Android SDK** (Platform 36 / Build Tools 36).
+Requires a **JDK 21+** and the **Android SDK** (Platform 36 / Build Tools 36); `scripts/android.mjs` locates the JDK itself, so no `org.gradle.java.home` override is needed.
 
-1. Build the frontend assets (optionally pointing `VITE_API_BASE_URL` to your hosted server URL) and sync to Capacitor:
+1. Rebuild everything (frontend assets, Capacitor sync, APK) in one command:
    ```bash
-   npm run build
-   npx cap sync android
+   npm run android:apk
    ```
-2. Compile the Android APK with Gradle:
+   The debug APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`; copy it over `MyGroceryApp.apk` in the project root to update the bundled build.
+2. Run the steps separately when needed:
    ```bash
-   cd android
-   ./gradlew assembleDebug
+   npm run android:sync    # vite build + cap sync android
+   npm run android:build   # gradlew assembleDebug only
    ```
-   The generated debug APK is located at `android/app/build/outputs/apk/debug/app-debug.apk` (and copied to `MyGroceryApp.apk` in the project root).
+
+`cap sync` runs under Node 22+ when available and falls back to Bun on older Node versions, which Capacitor 8's CLI rejects.

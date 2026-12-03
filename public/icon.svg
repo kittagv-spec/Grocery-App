@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Grocery App">
+  <rect width="512" height="512" rx="116" ry="116" fill="#3F5B3C" />
+  <path
+    d="M150 268 L226 340 L364 192"
+    fill="none"
+    stroke="#FFFDF9"
+    stroke-width="58"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+</svg>

@@ -6,8 +6,14 @@ import {
   VerificationLog,
   normalizeItemKey,
 } from '../types/ledger';
+import { SEED_GROCERY_ITEMS } from './seedGroceryList';
+
+export { SEED_GROCERY_ITEMS };
 
 const nowIso = new Date().toISOString();
+
+/** Bump when the bundled starter list changes so saved ledgers pick it up once. */
+export const SEED_VERSION = 2;
 
 export const INITIAL_SETTINGS: AppSettings = {
   autoSyncLowStock: true,
@@ -19,249 +25,180 @@ export const INITIAL_SETTINGS: AppSettings = {
 
 export const SEED_INVENTORY_ITEMS: InventoryItem[] = [
   {
-    id: 'inv-milk',
-    name: 'Whole Milk',
-    category: 'Dairy & Eggs',
-    location: 'Fridge',
-    currentQty: 1,
-    minQty: 2,
-    unit: 'L',
-    restockCycle: 'weekly',
-    lastVerifiedAt: nowIso,
-  },
-  {
-    id: 'inv-eggs',
-    name: 'Farm Eggs',
-    category: 'Dairy & Eggs',
-    location: 'Fridge',
-    currentQty: 0,
-    minQty: 1,
-    unit: 'dozen',
-    restockCycle: 'weekly',
-    lastVerifiedAt: nowIso,
-  },
-  {
-    id: 'inv-spinach',
-    name: 'Fresh Spinach',
-    category: 'Produce',
-    location: 'Fridge',
-    currentQty: 0,
-    minQty: 2,
-    unit: 'bunch',
-    restockCycle: 'weekly',
-    lastVerifiedAt: nowIso,
-  },
-  {
-    id: 'inv-tomatoes',
-    name: 'Roma Tomatoes',
-    category: 'Produce',
-    location: 'Fridge',
+    id: 'inv-sona-masuri-rice',
+    name: 'Sona Masuri rice',
+    category: 'Pantry & Grains',
+    location: 'Pantry',
     currentQty: 3,
-    minQty: 6,
-    unit: 'pcs',
-    restockCycle: 'weekly',
-    lastVerifiedAt: nowIso,
-  },
-  {
-    id: 'inv-chicken',
-    name: 'Chicken Breast',
-    category: 'Proteins',
-    location: 'Freezer',
-    currentQty: 2,
-    minQty: 2,
-    unit: 'pack',
-    restockCycle: 'weekly',
-    lastVerifiedAt: nowIso,
-  },
-  {
-    id: 'inv-rice',
-    name: 'Basmati Rice',
-    category: 'Pantry & Grains',
-    location: 'Pantry',
-    currentQty: 1,
-    minQty: 3,
+    minQty: 5,
     unit: 'kg',
     restockCycle: 'monthly',
     lastVerifiedAt: nowIso,
   },
   {
-    id: 'inv-olive-oil',
-    name: 'Extra Virgin Olive Oil',
+    id: 'inv-toor-dal',
+    name: 'Toor dal',
     category: 'Pantry & Grains',
     location: 'Pantry',
     currentQty: 1,
     minQty: 2,
-    unit: 'bottle',
+    unit: 'kg',
     restockCycle: 'monthly',
     lastVerifiedAt: nowIso,
   },
   {
-    id: 'inv-coffee',
-    name: 'Roasted Coffee Beans',
+    id: 'inv-groundnut-oil',
+    name: 'Groundnut oil',
+    category: 'Pantry & Grains',
+    location: 'Pantry',
+    currentQty: 1,
+    minQty: 1,
+    unit: 'L',
+    restockCycle: 'monthly',
+    lastVerifiedAt: nowIso,
+  },
+  {
+    id: 'inv-coconut-oil',
+    name: 'Coconut oil',
+    category: 'Pantry & Grains',
+    location: 'Pantry',
+    currentQty: 0.5,
+    minQty: 1,
+    unit: 'L',
+    restockCycle: 'monthly',
+    lastVerifiedAt: nowIso,
+  },
+  {
+    id: 'inv-mustard-seeds',
+    name: 'Mustard seeds',
+    category: 'Pantry & Grains',
+    location: 'Pantry',
+    currentQty: 0,
+    minQty: 100,
+    unit: 'g',
+    restockCycle: 'monthly',
+    lastVerifiedAt: nowIso,
+  },
+  {
+    id: 'inv-turmeric-powder',
+    name: 'Turmeric powder',
+    category: 'Pantry & Grains',
+    location: 'Pantry',
+    currentQty: 100,
+    minQty: 100,
+    unit: 'g',
+    restockCycle: 'monthly',
+    lastVerifiedAt: nowIso,
+  },
+  {
+    id: 'inv-sambar-powder',
+    name: 'Sambar powder',
+    category: 'Pantry & Grains',
+    location: 'Pantry',
+    currentQty: 100,
+    minQty: 250,
+    unit: 'g',
+    restockCycle: 'monthly',
+    lastVerifiedAt: nowIso,
+  },
+  {
+    id: 'inv-ghee',
+    name: 'Ghee',
+    category: 'Pantry & Grains',
+    location: 'Pantry',
+    currentQty: 1,
+    minQty: 1,
+    unit: 'jar',
+    restockCycle: 'monthly',
+    lastVerifiedAt: nowIso,
+  },
+  {
+    id: 'inv-idli-podi',
+    name: 'Idli podi',
+    category: 'Pantry & Grains',
+    location: 'Pantry',
+    currentQty: 1,
+    minQty: 1,
+    unit: 'jar',
+    restockCycle: 'monthly',
+    lastVerifiedAt: nowIso,
+  },
+  {
+    id: 'inv-filter-coffee',
+    name: 'Filter coffee powder',
     category: 'Beverages',
     location: 'Pantry',
-    currentQty: 1,
-    minQty: 2,
-    unit: 'bag',
+    currentQty: 250,
+    minQty: 250,
+    unit: 'g',
     restockCycle: 'monthly',
     lastVerifiedAt: nowIso,
   },
   {
-    id: 'inv-oats',
-    name: 'Rolled Oats',
-    category: 'Pantry & Grains',
+    id: 'inv-onion',
+    name: 'Onion',
+    category: 'Produce',
     location: 'Pantry',
     currentQty: 2,
-    minQty: 1,
+    minQty: 2,
     unit: 'kg',
-    restockCycle: 'monthly',
+    restockCycle: 'weekly',
     lastVerifiedAt: nowIso,
   },
   {
-    id: 'inv-dish-soap',
-    name: 'Dishwashing Liquid',
-    category: 'Household',
-    location: 'Household',
+    id: 'inv-tomato',
+    name: 'Tomato',
+    category: 'Produce',
+    location: 'Fridge',
+    currentQty: 1,
+    minQty: 2,
+    unit: 'kg',
+    restockCycle: 'weekly',
+    lastVerifiedAt: nowIso,
+  },
+  {
+    id: 'inv-curry-leaves',
+    name: 'Curry leaves',
+    category: 'Produce',
+    location: 'Fridge',
+    currentQty: 1,
+    minQty: 1,
+    unit: 'bunch',
+    restockCycle: 'weekly',
+    lastVerifiedAt: nowIso,
+  },
+  {
+    id: 'inv-coriander-leaves',
+    name: 'Coriander leaves',
+    category: 'Produce',
+    location: 'Fridge',
     currentQty: 0,
     minQty: 1,
-    unit: 'bottle',
-    restockCycle: 'monthly',
+    unit: 'bunch',
+    restockCycle: 'weekly',
     lastVerifiedAt: nowIso,
   },
   {
-    id: 'inv-paper-towels',
-    name: 'Kitchen Paper Towels',
-    category: 'Household',
-    location: 'Household',
-    currentQty: 4,
-    minQty: 4,
-    unit: 'roll',
-    restockCycle: 'monthly',
-    lastVerifiedAt: nowIso,
-  },
-];
-
-export const SEED_GROCERY_ITEMS: GroceryItem[] = [
-  {
-    id: 'groc-1',
-    name: 'Whole Milk',
+    id: 'inv-fresh-milk',
+    name: 'Milk',
     category: 'Dairy & Eggs',
-    cycle: 'weekly',
-    quantity: 1,
+    location: 'Fridge',
+    currentQty: 1,
+    minQty: 2,
     unit: 'L',
-    checked: true,
-    isStaple: true,
-    linkedInventoryId: 'inv-milk',
-    notes: 'Full cream or organic',
-    updatedAt: nowIso,
+    restockCycle: 'weekly',
+    lastVerifiedAt: nowIso,
   },
   {
-    id: 'groc-2',
-    name: 'Farm Eggs',
+    id: 'inv-curd',
+    name: 'Curd',
     category: 'Dairy & Eggs',
-    cycle: 'weekly',
-    quantity: 1,
-    unit: 'dozen',
-    checked: false,
-    isStaple: true,
-    linkedInventoryId: 'inv-eggs',
-    updatedAt: nowIso,
-  },
-  {
-    id: 'groc-3',
-    name: 'Fresh Spinach',
-    category: 'Produce',
-    cycle: 'weekly',
-    quantity: 2,
-    unit: 'bunch',
-    checked: false,
-    isStaple: true,
-    linkedInventoryId: 'inv-spinach',
-    updatedAt: nowIso,
-  },
-  {
-    id: 'groc-4',
-    name: 'Roma Tomatoes',
-    category: 'Produce',
-    cycle: 'weekly',
-    quantity: 3,
-    unit: 'pcs',
-    checked: true,
-    isStaple: true,
-    linkedInventoryId: 'inv-tomatoes',
-    updatedAt: nowIso,
-  },
-  {
-    id: 'groc-5',
-    name: 'Sourdough Bread',
-    category: 'Pantry & Grains',
-    cycle: 'weekly',
-    quantity: 1,
-    unit: 'pack',
-    checked: false,
-    isStaple: true,
-    notes: 'Sliced loaf from bakery',
-    updatedAt: nowIso,
-  },
-  {
-    id: 'groc-6',
-    name: 'Bananas',
-    category: 'Produce',
-    cycle: 'weekly',
-    quantity: 1,
-    unit: 'bunch',
-    checked: false,
-    isStaple: false,
-    updatedAt: nowIso,
-  },
-  {
-    id: 'groc-7',
-    name: 'Basmati Rice',
-    category: 'Pantry & Grains',
-    cycle: 'monthly',
-    quantity: 2,
-    unit: 'kg',
-    checked: false,
-    isStaple: true,
-    linkedInventoryId: 'inv-rice',
-    updatedAt: nowIso,
-  },
-  {
-    id: 'groc-8',
-    name: 'Extra Virgin Olive Oil',
-    category: 'Pantry & Grains',
-    cycle: 'monthly',
-    quantity: 1,
-    unit: 'bottle',
-    checked: true,
-    isStaple: true,
-    linkedInventoryId: 'inv-olive-oil',
-    updatedAt: nowIso,
-  },
-  {
-    id: 'groc-9',
-    name: 'Roasted Coffee Beans',
-    category: 'Beverages',
-    cycle: 'monthly',
-    quantity: 1,
-    unit: 'bag',
-    checked: false,
-    isStaple: true,
-    linkedInventoryId: 'inv-coffee',
-    notes: 'Medium roast whole bean',
-    updatedAt: nowIso,
-  },
-  {
-    id: 'groc-10',
-    name: 'Dishwashing Liquid',
-    category: 'Household',
-    cycle: 'monthly',
-    quantity: 1,
-    unit: 'bottle',
-    checked: false,
-    isStaple: true,
-    linkedInventoryId: 'inv-dish-soap',
-    updatedAt: nowIso,
+    location: 'Fridge',
+    currentQty: 1,
+    minQty: 1,
+    unit: 'L',
+    restockCycle: 'weekly',
+    lastVerifiedAt: nowIso,
   },
 ];
 
@@ -275,11 +212,11 @@ export const SEED_VERIFICATION_LOGS: VerificationLog[] = [
     verifiedCount: 5,
     restockedToInventoryCount: 4,
     itemsSnapshot: [
-      { name: 'Whole Milk', category: 'Dairy & Eggs', quantity: 2, unit: 'L', verified: true },
-      { name: 'Farm Eggs', category: 'Dairy & Eggs', quantity: 1, unit: 'dozen', verified: true },
-      { name: 'Fresh Spinach', category: 'Produce', quantity: 2, unit: 'bunch', verified: true },
-      { name: 'Chicken Breast', category: 'Proteins', quantity: 2, unit: 'pack', verified: true },
-      { name: 'Sourdough Bread', category: 'Pantry & Grains', quantity: 1, unit: 'pack', verified: true },
+      { name: 'Sona Masuri rice', category: 'Pantry & Grains', quantity: 2, unit: 'kg', verified: true },
+      { name: 'Toor dal', category: 'Pantry & Grains', quantity: 1, unit: 'kg', verified: true },
+      { name: 'Tomato', category: 'Produce', quantity: 2, unit: 'kg', verified: true },
+      { name: 'Curry leaves', category: 'Produce', quantity: 1, unit: 'bunch', verified: true },
+      { name: 'Curd', category: 'Dairy & Eggs', quantity: 1, unit: 'L', verified: true },
     ],
   },
   {
@@ -291,10 +228,10 @@ export const SEED_VERIFICATION_LOGS: VerificationLog[] = [
     verifiedCount: 3,
     restockedToInventoryCount: 3,
     itemsSnapshot: [
-      { name: 'Basmati Rice', category: 'Pantry & Grains', quantity: 3, unit: 'kg', verified: true },
-      { name: 'Rolled Oats', category: 'Pantry & Grains', quantity: 2, unit: 'kg', verified: true },
-      { name: 'Kitchen Paper Towels', category: 'Household', quantity: 4, unit: 'roll', verified: true },
-      { name: 'Laundry Detergent', category: 'Household', quantity: 1, unit: 'bottle', verified: false },
+      { name: 'Groundnut oil', category: 'Pantry & Grains', quantity: 1, unit: 'L', verified: true },
+      { name: 'Turmeric powder', category: 'Pantry & Grains', quantity: 100, unit: 'g', verified: true },
+      { name: 'Coconut oil', category: 'Pantry & Grains', quantity: 1, unit: 'L', verified: true },
+      { name: 'Mango pickle', category: 'Pantry & Grains', quantity: 1, unit: 'jar', verified: false },
     ],
   },
 ];
@@ -335,4 +272,77 @@ export function buildSeedItemMemory(): CachedItemMemory[] {
   }
 
   return Array.from(map.values());
+}
+
+/**
+ * Starter rows from the previous Western sample list. These ids were fixed in the bundle and
+ * are never generated for user items, so matching them only removes bundled sample entries.
+ */
+const LEGACY_SEED_GROCERY_IDS = new Set(
+  Array.from({ length: 10 }, (_, index) => `groc-${index + 1}`)
+);
+const LEGACY_SEED_INVENTORY_IDS = new Set([
+  'inv-milk',
+  'inv-eggs',
+  'inv-spinach',
+  'inv-tomatoes',
+  'inv-chicken',
+  'inv-rice',
+  'inv-olive-oil',
+  'inv-coffee',
+  'inv-oats',
+  'inv-dish-soap',
+  'inv-paper-towels',
+]);
+
+export interface SeedUpdateSummary {
+  addedGrocery: number;
+  addedInventory: number;
+  removedGrocery: number;
+  removedInventory: number;
+}
+
+/**
+ * Moves an older saved ledger onto the current starter list once: bundled sample rows are
+ * dropped and every starter item the user does not already have is appended. Items the user
+ * added, edited or checked themselves are left exactly as they are.
+ */
+export function applySeedUpdate(
+  groceryItems: GroceryItem[],
+  inventoryItems: InventoryItem[]
+): {
+  groceryItems: GroceryItem[];
+  inventoryItems: InventoryItem[];
+  summary: SeedUpdateSummary;
+} {
+  const keptGrocery = groceryItems.filter((item) => !LEGACY_SEED_GROCERY_IDS.has(item.id));
+  const keptInventory = inventoryItems.filter((item) => !LEGACY_SEED_INVENTORY_IDS.has(item.id));
+
+  const groceryKeys = new Set(keptGrocery.map((item) => normalizeItemKey(item.name)));
+  const inventoryKeys = new Set(keptInventory.map((item) => normalizeItemKey(item.name)));
+
+  const addedGrocery = SEED_GROCERY_ITEMS.filter((item) => {
+    const key = normalizeItemKey(item.name);
+    if (groceryKeys.has(key)) return false;
+    groceryKeys.add(key);
+    return true;
+  });
+
+  const addedInventory = SEED_INVENTORY_ITEMS.filter((item) => {
+    const key = normalizeItemKey(item.name);
+    if (inventoryKeys.has(key)) return false;
+    inventoryKeys.add(key);
+    return true;
+  });
+
+  return {
+    groceryItems: [...keptGrocery, ...addedGrocery],
+    inventoryItems: [...keptInventory, ...addedInventory],
+    summary: {
+      addedGrocery: addedGrocery.length,
+      addedInventory: addedInventory.length,
+      removedGrocery: groceryItems.length - keptGrocery.length,
+      removedInventory: inventoryItems.length - keptInventory.length,
+    },
+  };
 }
