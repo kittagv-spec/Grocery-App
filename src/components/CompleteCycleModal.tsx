@@ -85,7 +85,8 @@ export function CompleteCycleModal({
               <span>
                 <span className="font-bold block">Restock verified items to Home Inventory</span>
                 <span className="text-[#6B6054]">
-                  Automatically adds purchased quantities to matching pantry/fridge records.
+                  Adds verified quantities to matching pantry/fridge records, and starts tracking any
+                  item that is not in Home Inventory yet.
                 </span>
               </span>
             </label>

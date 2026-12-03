@@ -269,6 +269,7 @@ export default function App() {
               onQuickAdd={(input) => store.addGroceryItem(input)}
               onToggleChecked={store.toggleGroceryChecked}
               onStepQuantity={store.stepGroceryQuantity}
+              onSetDeferred={store.setGroceryDeferred}
               onEditItem={(item) => setModalMode({ kind: 'edit_grocery', item })}
               onDeleteItem={store.deleteGroceryItem}
               onPullLowStock={store.pullLowStockToGrocery}

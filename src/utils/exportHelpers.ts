@@ -21,6 +21,9 @@ export function getFilteredGroceryForExport(
   options: ExportFilterOptions
 ): GroceryItem[] {
   return groceryItems.filter((item) => {
+    if (item.deferred) {
+      return false;
+    }
     if (options.cycleFilter !== 'both' && item.cycle !== options.cycleFilter) {
       return false;
     }

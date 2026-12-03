@@ -5,6 +5,8 @@ import {
   COMMON_UNITS,
   CachedItemMemory,
   CycleType,
+  DEFER_REASONS,
+  DeferReason,
   GROCERY_CATEGORIES,
   GroceryCategory,
   GroceryItem,
@@ -32,6 +34,7 @@ interface ItemModalProps {
       unit: string;
       isStaple: boolean;
       notes?: string;
+      deferred?: DeferReason;
     },
     editingId?: string
   ) => void;
@@ -65,6 +68,7 @@ export function ItemModal({
   const [isStaple, setIsStaple] = useState(true);
   const [location, setLocation] = useState<StorageLocation>('Pantry');
   const [notes, setNotes] = useState('');
+  const [deferred, setDeferred] = useState<DeferReason | 'none'>('none');
   const [error, setError] = useState('');
   const [categorizing, setCategorizing] = useState(false);
   const [aiHint, setAiHint] = useState<string | null>(null);
@@ -81,6 +85,7 @@ export function ItemModal({
       setUnit('pcs');
       setIsStaple(true);
       setNotes('');
+      setDeferred('none');
     } else if (mode.kind === 'edit_grocery') {
       setName(mode.item.name);
       setCategory(mode.item.category);
@@ -88,6 +93,7 @@ export function ItemModal({
       setQuantity(String(mode.item.quantity));
       setUnit(mode.item.unit);
       setIsStaple(mode.item.isStaple);
+      setDeferred(mode.item.deferred ?? 'none');
       setNotes(mode.item.notes ?? '');
     } else if (mode.kind === 'add_inventory') {
       setName('');
@@ -183,6 +189,7 @@ export function ItemModal({
           unit: unit.trim() || 'pcs',
           isStaple,
           notes: notes.trim() || undefined,
+          deferred: deferred === 'none' ? undefined : deferred,
         },
         mode.kind === 'edit_grocery' ? mode.item.id : undefined
       );
@@ -418,6 +425,29 @@ export function ItemModal({
 
           {isGrocery && (
             <>
+              <div>
+                <label htmlFor="modal-deferred" className="block text-xs font-bold text-[#241F1A] mb-1">
+                  Availability
+                </label>
+                <select
+                  id="modal-deferred"
+                  value={deferred}
+                  onChange={(e) => setDeferred(e.target.value as DeferReason | 'none')}
+                  className="w-full rounded-lg border border-[#D4C8B8] bg-[#FAF7F2] px-3 py-2 text-sm text-[#241F1A] focus:border-[#3F5B3C]"
+                >
+                  <option value="none">In this buying cycle</option>
+                  {DEFER_REASONS.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+                <p className="mt-1 text-[11px] text-[#6B6054]">
+                  Set-aside items stay saved but are skipped by verification, counts and purchase
+                  exports until you bring them back.
+                </p>
+              </div>
+
               <div>
                 <label htmlFor="modal-notes" className="block text-xs font-bold text-[#241F1A] mb-1">
                   Notes (optional)

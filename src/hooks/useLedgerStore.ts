@@ -13,6 +13,7 @@ import {
   AppSettings,
   CachedItemMemory,
   CycleType,
+  DeferReason,
   GroceryCategory,
   GroceryItem,
   InventoryItem,
@@ -287,6 +288,7 @@ export function useLedgerStore() {
       unit: string;
       isStaple: boolean;
       notes?: string;
+      deferred?: DeferReason;
     }) => {
       const trimmed = input.name.trim();
       if (!trimmed) return;
@@ -303,6 +305,7 @@ export function useLedgerStore() {
         unit: input.unit.trim() || 'pcs',
         checked: false,
         isStaple: input.isStaple,
+        deferred: input.deferred,
         linkedInventoryId: matchedInv?.id,
         notes: input.notes?.trim() || undefined,
         updatedAt: now,
@@ -374,6 +377,33 @@ export function useLedgerStore() {
     );
   }, []);
 
+  const setGroceryDeferred = useCallback(
+    (id: string, reason: DeferReason | null) => {
+      const target = groceryItems.find((item) => item.id === id);
+      if (!target) return;
+      setGroceryItems((prev) =>
+        prev.map((item) =>
+          item.id === id
+            ? {
+                ...item,
+                deferred: reason ?? undefined,
+                checked: reason ? false : item.checked,
+                updatedAt: new Date().toISOString(),
+              }
+            : item
+        )
+      );
+      pushToast(
+        reason ? `Set aside ${target.name}` : `${target.name} is back in the list`,
+        reason
+          ? 'Kept in your ledger, but skipped by verification, counts and purchase exports.'
+          : `Restored to your ${target.cycle} grocery list.`,
+        reason ? 'neutral' : 'olive'
+      );
+    },
+    [groceryItems, pushToast]
+  );
+
   const deleteGroceryItem = useCallback(
     (id: string) => {
       const target = groceryItems.find((i) => i.id === id);
@@ -407,6 +437,7 @@ export function useLedgerStore() {
                   ...g,
                   quantity: Math.max(g.quantity, needed),
                   checked: false,
+                  deferred: undefined,
                   linkedInventoryId: invItem.id,
                   updatedAt: now,
                 }
@@ -480,10 +511,11 @@ export function useLedgerStore() {
           );
           if (idx >= 0) {
             const existing = next[idx];
-            if (existing.checked || existing.quantity < shortfall) {
+            if (existing.checked || existing.deferred || existing.quantity < shortfall) {
               next[idx] = {
                 ...existing,
                 checked: false,
+                deferred: undefined,
                 quantity: Math.max(existing.quantity, shortfall),
                 linkedInventoryId: inv.id,
                 updatedAt: now,
@@ -635,12 +667,11 @@ export function useLedgerStore() {
       restockToInventory: boolean;
       keepStaplesForNextCycle: boolean;
     }) => {
-      const cycleItems = groceryItems.filter((g) => g.cycle === options.cycle);
+      const cycleItems = groceryItems.filter((g) => g.cycle === options.cycle && !g.deferred);
       if (cycleItems.length === 0) return;
 
       const verifiedItems = cycleItems.filter((g) => g.checked);
       const now = new Date().toISOString();
-      let restockedCount = 0;
 
       if (options.restockToInventory && verifiedItems.length > 0) {
         setInventoryItems((prevInv) => {
@@ -657,7 +688,19 @@ export function useLedgerStore() {
                 currentQty: Number((nextInv[idx].currentQty + g.quantity).toFixed(2)),
                 lastVerifiedAt: now,
               };
-              restockedCount += 1;
+            } else {
+              // First verification of an untracked item starts its Home Inventory record.
+              nextInv.push({
+                id: makeId('inv'),
+                name: g.name,
+                category: g.category,
+                location: defaultLocationForCategory(g.category),
+                currentQty: g.quantity,
+                minQty: g.quantity,
+                unit: g.unit,
+                restockCycle: g.cycle,
+                lastVerifiedAt: now,
+              });
             }
           }
           return nextInv;
@@ -671,15 +714,7 @@ export function useLedgerStore() {
         completedAt: now,
         totalItems: cycleItems.length,
         verifiedCount: verifiedItems.length,
-        restockedToInventoryCount: options.restockToInventory
-          ? verifiedItems.filter((g) =>
-              inventoryItems.some(
-                (inv) =>
-                  inv.id === g.linkedInventoryId ||
-                  normalizeItemKey(inv.name) === normalizeItemKey(g.name)
-              )
-            ).length
-          : 0,
+        restockedToInventoryCount: options.restockToInventory ? verifiedItems.length : 0,
         itemsSnapshot: cycleItems.map((g) => ({
           name: g.name,
           category: g.category,
@@ -706,7 +741,7 @@ export function useLedgerStore() {
       pushToast(
         `${options.cycle === 'weekly' ? 'Weekly' : 'Monthly'} verification logged`,
         `${verifiedItems.length} of ${cycleItems.length} items verified${
-          options.restockToInventory ? ' and synced to inventory' : ''
+          options.restockToInventory ? ' and synced to Home Inventory' : ''
         }.`,
         'olive'
       );
@@ -1217,6 +1252,7 @@ export function useLedgerStore() {
     updateGroceryItem,
     toggleGroceryChecked,
     stepGroceryQuantity,
+    setGroceryDeferred,
     deleteGroceryItem,
     pushInventoryItemToGrocery,
     pullLowStockToGrocery,

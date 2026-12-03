@@ -12,6 +12,18 @@ export type StorageLocation = 'Pantry' | 'Fridge' | 'Freezer' | 'Household';
 
 export type StockStatus = 'out' | 'low' | 'ok';
 
+/** Why a grocery item is parked outside the current buying cycle. */
+export type DeferReason = 'not-needed' | 'seasonal';
+
+export const DEFER_REASONS: { value: DeferReason; label: string; short: string }[] = [
+  { value: 'not-needed', label: 'Not needed this cycle', short: 'Not needed now' },
+  { value: 'seasonal', label: 'Seasonal / festival only', short: 'Seasonal' },
+];
+
+export function getDeferLabel(reason: DeferReason): string {
+  return DEFER_REASONS.find((option) => option.value === reason)?.short ?? 'Not needed now';
+}
+
 export type ActiveView = 'checklist' | 'inventory' | 'ai' | 'history' | 'export';
 
 export type ExportScope = 'remaining' | 'full_checklist' | 'inventory';
@@ -60,6 +72,8 @@ export interface GroceryItem {
   unit: string;
   checked: boolean;
   isStaple: boolean;
+  /** Set aside: kept in the ledger but skipped by verification, counts and exports. */
+  deferred?: DeferReason;
   linkedInventoryId?: string;
   notes?: string;
   updatedAt: string;

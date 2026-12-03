@@ -6,6 +6,7 @@ import {
   Search,
   RefreshCw,
   CheckCircle2,
+  CalendarOff,
   Pencil,
   Trash2,
   FileDown,
@@ -19,11 +20,13 @@ import {
   CachedItemMemory,
   COMMON_UNITS,
   CycleType,
+  DeferReason,
   GROCERY_CATEGORIES,
   GroceryCategory,
   GroceryItem,
   InventoryItem,
   getCurrentPeriodLabel,
+  getDeferLabel,
   getStockStatus,
   normalizeItemKey,
 } from '../types/ledger';
@@ -44,6 +47,7 @@ interface GroceryChecklistViewProps {
   }) => void;
   onToggleChecked: (id: string) => void;
   onStepQuantity: (id: string, delta: number) => void;
+  onSetDeferred: (id: string, reason: DeferReason | null) => void;
   onEditItem: (item: GroceryItem) => void;
   onDeleteItem: (id: string) => void;
   onPullLowStock: (cycle: CycleType) => void;
@@ -66,6 +70,7 @@ export function GroceryChecklistView({
   onQuickAdd,
   onToggleChecked,
   onStepQuantity,
+  onSetDeferred,
   onEditItem,
   onDeleteItem,
   onPullLowStock,
@@ -88,26 +93,31 @@ export function GroceryChecklistView({
   const [categorizingQuick, setCategorizingQuick] = useState(false);
   const [autoCategorizeOnAdd, setAutoCategorizeOnAdd] = useState(false);
 
-  const cycleItems = useMemo(
-    () => groceryItems.filter((item) => item.cycle === activeCycle),
+  // Items set aside (seasonal, festival, or simply not needed) stay saved but leave the buy list.
+  const activeItems = useMemo(
+    () => groceryItems.filter((item) => item.cycle === activeCycle && !item.deferred),
+    [groceryItems, activeCycle]
+  );
+  const deferredItems = useMemo(
+    () => groceryItems.filter((item) => item.cycle === activeCycle && item.deferred),
     [groceryItems, activeCycle]
   );
 
   const stats = useMemo(() => {
-    const total = cycleItems.length;
-    const verified = cycleItems.filter((i) => i.checked).length;
+    const total = activeItems.length;
+    const verified = activeItems.filter((i) => i.checked).length;
     const remaining = total - verified;
-    const staples = cycleItems.filter((i) => i.isStaple).length;
+    const staples = activeItems.filter((i) => i.isStaple).length;
     const lowStockForCycle = inventoryItems.filter(
       (inv) => inv.restockCycle === activeCycle && getStockStatus(inv) !== 'ok'
     ).length;
     const percent = total > 0 ? Math.round((verified / total) * 100) : 0;
     return { total, verified, remaining, staples, lowStockForCycle, percent };
-  }, [cycleItems, inventoryItems, activeCycle]);
+  }, [activeItems, inventoryItems, activeCycle]);
 
   const filteredItems = useMemo(() => {
     const query = search.trim().toLowerCase();
-    return cycleItems
+    return activeItems
       .filter((item) => {
         if (categoryFilter !== 'All' && item.category !== categoryFilter) return false;
         if (showOnlyRemaining && item.checked) return false;
@@ -123,7 +133,21 @@ export function GroceryChecklistView({
         if (a.checked !== b.checked) return a.checked ? 1 : -1;
         return a.category.localeCompare(b.category) || a.name.localeCompare(b.name);
       });
-  }, [cycleItems, categoryFilter, showOnlyRemaining, search]);
+  }, [activeItems, categoryFilter, showOnlyRemaining, search]);
+
+  const emptyTitle =
+    activeItems.length > 0
+      ? 'No items match your current filter'
+      : deferredItems.length > 0
+      ? 'Nothing to buy in this cycle'
+      : `No items in your ${activeCycle} grocery list yet`;
+  const emptyDetail =
+    activeItems.length > 0
+      ? 'Try clearing the search query or selecting All categories.'
+      : deferredItems.length > 0
+      ? 'Everything here is set aside for now. Bring an item back from the list below when you need it.'
+      : 'Add items using the quick-add row above, or pull low-stock items directly from your Home Inventory.';
+  const showEmptyActions = activeItems.length === 0 && deferredItems.length === 0;
 
   const memorySuggestions = useMemo(() => {
     const q = quickName.trim().toLowerCase();
@@ -548,18 +572,10 @@ export function GroceryChecklistView({
         {filteredItems.length === 0 ? (
           <div className="px-6 py-12 text-center">
             <Sparkles className="mx-auto h-7 w-7 text-[#6B6054]/60" aria-hidden="true" />
-            <h3 className="mt-3 text-base font-bold text-[#241F1A]">
-              {cycleItems.length === 0
-                ? `No items in your ${activeCycle} grocery list yet`
-                : 'No items match your current filter'}
-            </h3>
-            <p className="mt-1 text-xs text-[#6B6054] max-w-md mx-auto">
-              {cycleItems.length === 0
-                ? 'Add items using the quick-add row above, or pull low-stock items directly from your Home Inventory.'
-                : 'Try clearing the search query or selecting All categories.'}
-            </p>
+            <h3 className="mt-3 text-base font-bold text-[#241F1A]">{emptyTitle}</h3>
+            <p className="mt-1 text-xs text-[#6B6054] max-w-md mx-auto">{emptyDetail}</p>
             <div className="mt-4 flex flex-wrap justify-center gap-2.5">
-              {cycleItems.length === 0 ? (
+              {showEmptyActions ? (
                 <>
                   <button
                     type="button"
@@ -677,6 +693,15 @@ export function GroceryChecklistView({
                       </div>
 
                       <div className="inline-flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => onSetDeferred(item.id, 'not-needed')}
+                          aria-label={`Set aside ${item.name}`}
+                          title="Set aside (not needed now)"
+                          className="flex h-10 w-10 items-center justify-center rounded-lg text-[#6B6054] hover:bg-[#F3EDE2] hover:text-[#241F1A]"
+                        >
+                          <CalendarOff className="h-4 w-4" />
+                        </button>
                         <button
                           type="button"
                           onClick={() => onEditItem(item)}
@@ -858,6 +883,15 @@ export function GroceryChecklistView({
                         <div className="inline-flex items-center gap-1">
                           <button
                             type="button"
+                            onClick={() => onSetDeferred(item.id, 'not-needed')}
+                            aria-label={`Set aside ${item.name}`}
+                            title="Set aside (not needed now)"
+                            className="rounded-md p-2 text-[#6B6054] hover:bg-[#F3EDE2] hover:text-[#241F1A] transition-colors"
+                          >
+                            <CalendarOff className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
                             onClick={() => onEditItem(item)}
                             aria-label={`Edit ${item.name}`}
                             className="rounded-md p-2 text-[#6B6054] hover:bg-[#F3EDE2] hover:text-[#241F1A] transition-colors"
@@ -883,6 +917,61 @@ export function GroceryChecklistView({
           </>
         )}
       </section>
+
+      {deferredItems.length > 0 && (
+        <section className="rounded-xl border border-[#E5DDD0] bg-[#FAF7F2] overflow-hidden">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5DDD0] px-4 py-3">
+            <h3 className="flex items-center gap-2 text-sm font-bold text-[#241F1A]">
+              <CalendarOff className="h-4 w-4 text-[#6B6054]" aria-hidden="true" />
+              Set aside for now
+              <span className="rounded-full bg-[#E5DDD0] px-2 py-0.5 text-[11px] font-bold text-[#6B6054]">
+                {deferredItems.length}
+              </span>
+            </h3>
+            <p className="text-[11px] text-[#6B6054]">
+              Kept in your ledger, skipped by verification, counts and purchase exports.
+            </p>
+          </div>
+          <ul className="divide-y divide-[#E5DDD0]">
+            {deferredItems.map((item) => (
+              <li key={item.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 px-4 py-2.5">
+                <span className="min-w-0 flex-1 truncate text-sm font-bold text-[#241F1A]">
+                  {item.name}
+                </span>
+                <span className="rounded-full border border-[#D4C8B8] bg-[#FFFDF9] px-2 py-0.5 text-[11px] font-semibold text-[#6B6054]">
+                  {item.deferred ? getDeferLabel(item.deferred) : ''}
+                </span>
+                <span className="text-xs tabular-nums text-[#6B6054]">
+                  {item.quantity} {item.unit}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onSetDeferred(item.id, null)}
+                  className="rounded-lg border border-[#3F5B3C]/35 bg-[#3F5B3C]/10 px-2.5 py-1 text-[11px] font-bold text-[#3F5B3C] hover:bg-[#3F5B3C]/15"
+                >
+                  Bring back
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onEditItem(item)}
+                  aria-label={`Edit ${item.name}`}
+                  className="rounded-md p-1.5 text-[#6B6054] hover:bg-[#E5DDD0]/60 hover:text-[#241F1A]"
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onDeleteItem(item.id)}
+                  aria-label={`Delete ${item.name}`}
+                  className="rounded-md p-1.5 text-[#6B6054] hover:bg-[#B84A39]/10 hover:text-[#B84A39]"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }
