@@ -14,6 +14,7 @@ import {
 import {
   ActiveView,
   CachedItemMemory,
+  MIN_GROCERY_QTY,
   getStockStatus,
 } from './types/ledger';
 import { useLedgerStore } from './hooks/useLedgerStore';
@@ -150,7 +151,7 @@ export default function App() {
         name: mem.name,
         category: mem.category,
         cycle: mem.defaultCycle,
-        quantity: Math.max(1, mem.defaultMinQty),
+        quantity: Math.max(MIN_GROCERY_QTY, mem.defaultMinQty),
         unit: mem.unit,
         isStaple: true,
       });
@@ -313,6 +314,7 @@ export default function App() {
               onOpenAddInventoryModal={() =>
                 setModalMode({ kind: 'add_inventory', defaultCycle: store.settings.activeCycle })
               }
+              onAddUntrackedListItems={() => store.addUntrackedListItems('monthly')}
               onEditInventoryItem={(item) => setModalMode({ kind: 'edit_inventory', item })}
               onDeleteInventoryItem={store.deleteInventoryItem}
             />

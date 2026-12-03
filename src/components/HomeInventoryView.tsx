@@ -33,6 +33,7 @@ interface HomeInventoryViewProps {
   onPushToGrocery: (item: InventoryItem) => void;
   onSyncAllLowStock: () => void;
   onOpenAddInventoryModal: () => void;
+  onAddUntrackedListItems: () => void;
   onEditInventoryItem: (item: InventoryItem) => void;
   onDeleteInventoryItem: (id: string) => void;
 }
@@ -47,6 +48,7 @@ export function HomeInventoryView({
   onPushToGrocery,
   onSyncAllLowStock,
   onOpenAddInventoryModal,
+  onAddUntrackedListItems,
   onEditInventoryItem,
   onDeleteInventoryItem,
 }: HomeInventoryViewProps) {
@@ -93,6 +95,14 @@ export function HomeInventoryView({
       });
   }, [inventoryItems, locationFilter, statusFilter, search]);
 
+  // Monthly list items that Home Inventory is not tracking yet.
+  const untrackedMonthlyCount = useMemo(() => {
+    const tracked = new Set(inventoryItems.map((inv) => normalizeItemKey(inv.name)));
+    return groceryItems.filter(
+      (g) => g.cycle === 'monthly' && !g.deferred && !tracked.has(normalizeItemKey(g.name))
+    ).length;
+  }, [groceryItems, inventoryItems]);
+
   const isOnActiveGroceryList = (inv: InventoryItem): boolean => {
     const key = normalizeItemKey(inv.name);
     return groceryItems.some(
@@ -135,6 +145,17 @@ export function HomeInventoryView({
             >
               <RefreshCw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>Sync All Low Stock ({counts.low + counts.out})</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onAddUntrackedListItems}
+              disabled={untrackedMonthlyCount === 0}
+              title="Create a Home Inventory row for every monthly list item you are not tracking yet"
+              className="inline-flex items-center gap-2 rounded-lg border border-[#D4C8B8] bg-[#FFFDF9] px-4 py-2 text-xs font-bold text-[#241F1A] hover:bg-[#F3EDE2] transition-colors whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <Package className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>Add Untracked Monthly Items ({untrackedMonthlyCount})</span>
             </button>
           </div>
         </div>

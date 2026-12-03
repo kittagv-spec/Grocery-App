@@ -23,6 +23,7 @@ import {
   DeferReason,
   GROCERY_CATEGORIES,
   GroceryCategory,
+  MIN_GROCERY_QTY,
   GroceryItem,
   InventoryItem,
   getCurrentPeriodLabel,
@@ -196,7 +197,7 @@ export function GroceryChecklistView({
     e.preventDefault();
     const trimmed = quickName.trim();
     if (!trimmed) return;
-    const parsedQty = Math.max(1, Number(quickQty) || 1);
+    const parsedQty = Math.max(MIN_GROCERY_QTY, Number(quickQty) || MIN_GROCERY_QTY);
 
     let finalName = trimmed;
     let finalCategory = quickCategory;
@@ -237,7 +238,7 @@ export function GroceryChecklistView({
     setQuickName(mem.name);
     setQuickCategory(mem.category);
     setQuickUnit(mem.unit);
-    setQuickQty(String(Math.max(1, mem.defaultMinQty)));
+    setQuickQty(String(Math.max(MIN_GROCERY_QTY, mem.defaultMinQty)));
     setShowSuggestions(false);
   };
 
@@ -442,7 +443,7 @@ export function GroceryChecklistView({
               <input
                 id="quick-qty"
                 type="number"
-                min="1"
+                min={MIN_GROCERY_QTY}
                 step="0.5"
                 value={quickQty}
                 onChange={(e) => setQuickQty(e.target.value)}

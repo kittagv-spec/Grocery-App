@@ -18,6 +18,7 @@ import {
   GroceryItem,
   InventoryItem,
   LedgerSnapshot,
+  MIN_GROCERY_QTY,
   StorageLocation,
   ToastMessage,
   VerificationLog,
@@ -301,7 +302,7 @@ export function useLedgerStore() {
         name: trimmed,
         category: input.category,
         cycle: input.cycle,
-        quantity: Math.max(1, input.quantity),
+        quantity: Math.max(MIN_GROCERY_QTY, input.quantity),
         unit: input.unit.trim() || 'pcs',
         checked: false,
         isStaple: input.isStaple,
@@ -369,7 +370,7 @@ export function useLedgerStore() {
         item.id === id
           ? {
               ...item,
-              quantity: Math.max(1, Number((item.quantity + delta).toFixed(2))),
+              quantity: Math.max(MIN_GROCERY_QTY, Number((item.quantity + delta).toFixed(2))),
               updatedAt: new Date().toISOString(),
             }
           : item
@@ -574,7 +575,7 @@ export function useLedgerStore() {
         category: input.category,
         location: input.location,
         currentQty: Math.max(0, input.currentQty),
-        minQty: Math.max(1, input.minQty),
+        minQty: Math.max(MIN_GROCERY_QTY, input.minQty),
         unit: input.unit.trim() || 'pcs',
         restockCycle: input.restockCycle,
         lastVerifiedAt: now,
@@ -658,6 +659,39 @@ export function useLedgerStore() {
       }
     },
     [inventoryItems, pushToast]
+  );
+
+  // Create tracking rows for list items that Home Inventory does not know about yet.
+  const addUntrackedListItems = useCallback(
+    (cycle: CycleType) => {
+      const tracked = new Set(inventoryItems.map((inv) => normalizeItemKey(inv.name)));
+      const missing = groceryItems.filter(
+        (g) => g.cycle === cycle && !g.deferred && !tracked.has(normalizeItemKey(g.name))
+      );
+      if (missing.length === 0) {
+        pushToast('Every item on that list is already tracked', undefined, 'neutral');
+        return;
+      }
+      const now = new Date().toISOString();
+      const rows = missing.map<InventoryItem>((g) => ({
+        id: makeId('inv'),
+        name: g.name,
+        category: g.category,
+        location: defaultLocationForCategory(g.category),
+        currentQty: 0,
+        minQty: g.quantity,
+        unit: g.unit,
+        restockCycle: g.cycle,
+        lastVerifiedAt: now,
+      }));
+      setInventoryItems((prev) => [...prev, ...rows]);
+      pushToast(
+        `Added ${rows.length} ${cycle} list items to Home Inventory`,
+        'Stock starts at 0 — set quantities as you check your shelves.',
+        'olive'
+      );
+    },
+    [groceryItems, inventoryItems, pushToast]
   );
 
   // Complete Weekly or Monthly Verification Cycle
@@ -1257,6 +1291,7 @@ export function useLedgerStore() {
     pushInventoryItemToGrocery,
     pullLowStockToGrocery,
     addInventoryItem,
+    addUntrackedListItems,
     updateInventoryItem,
     stepInventoryQty,
     deleteInventoryItem,

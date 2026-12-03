@@ -11,6 +11,7 @@ import {
   GroceryCategory,
   GroceryItem,
   InventoryItem,
+  MIN_GROCERY_QTY,
   STORAGE_LOCATIONS,
   StorageLocation,
 } from '../types/ledger';
@@ -176,8 +177,8 @@ export function ItemModal({
 
     if (isGrocery) {
       const qtyNum = Number(quantity);
-      if (Number.isNaN(qtyNum) || qtyNum <= 0) {
-        setError('Quantity must be greater than 0.');
+      if (Number.isNaN(qtyNum) || qtyNum < MIN_GROCERY_QTY) {
+        setError('Quantity must be at least 0.5.');
         return;
       }
       onSaveGrocery(
@@ -203,8 +204,8 @@ export function ItemModal({
       setError('Current stock cannot be negative.');
       return;
     }
-    if (Number.isNaN(parNum) || parNum < 1) {
-      setError('Minimum par level must be at least 1.');
+    if (Number.isNaN(parNum) || parNum < MIN_GROCERY_QTY) {
+      setError('Minimum par level must be at least 0.5.');
       return;
     }
 
@@ -394,7 +395,7 @@ export function ItemModal({
                 <input
                   id="modal-min-qty"
                   type="number"
-                  min="1"
+                  min="0.5"
                   step="0.5"
                   value={minQty}
                   onChange={(e) => setMinQty(e.target.value)}

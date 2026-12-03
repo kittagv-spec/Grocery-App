@@ -15,6 +15,9 @@ export type StockStatus = 'out' | 'low' | 'ok';
 /** Why a grocery item is parked outside the current buying cycle. */
 export type DeferReason = 'not-needed' | 'seasonal';
 
+/** Smallest quantity the app accepts for a grocery or par amount, so 0.5 kg / 0.5 L work. */
+export const MIN_GROCERY_QTY = 0.5;
+
 export const DEFER_REASONS: { value: DeferReason; label: string; short: string }[] = [
   { value: 'not-needed', label: 'Not needed this cycle', short: 'Not needed now' },
   { value: 'seasonal', label: 'Seasonal / festival only', short: 'Seasonal' },
